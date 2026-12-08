@@ -70,3 +70,41 @@ export async function createArtisanProfile(
     return { data: null, error: { status: 0, issues: [] } }
   }
 }
+
+export interface PendingArtisan {
+  id: string
+  companyName: string | null
+  siret: string | null
+  phone: string | null
+  address: string | null
+  postalCode: string | null
+  city: string | null
+  description: string | null
+  createdAt: string
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
+  try {
+    const res = await fetch(`${baseURL}${path}`, {
+      credentials: 'include',
+      ...init,
+      headers: { 'content-type': 'application/json', ...init?.headers },
+    })
+    if (!res.ok) return { data: null, error: await toError(res) }
+    return { data: (await res.json()) as T, error: null }
+  } catch {
+    return { data: null, error: { status: 0, issues: [] } }
+  }
+}
+
+export const listPendingArtisans = () =>
+  call<PendingArtisan[]>('/api/admin/artisans?status=pending')
+
+export const approveArtisan = (id: string) =>
+  call<PendingArtisan>(`/api/admin/artisans/${encodeURIComponent(id)}/approve`, { method: 'POST' })
+
+export const rejectArtisan = (id: string, reason: string) =>
+  call<PendingArtisan>(`/api/admin/artisans/${encodeURIComponent(id)}/reject`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
