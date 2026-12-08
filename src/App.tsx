@@ -7,12 +7,14 @@ import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { AccountPage } from './pages/AccountPage'
+import { DoomEasterEgg } from './components/DoomEasterEgg'
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Header />
+        <DoomEasterEgg />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
