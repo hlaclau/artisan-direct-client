@@ -1,7 +1,21 @@
+import { Categories } from '../components/landing/Categories'
+import { Footer } from '../components/landing/Footer'
+import { Hero } from '../components/landing/Hero'
+import { Join } from '../components/landing/Join'
+import { Steps } from '../components/landing/Steps'
+import { Trust } from '../components/landing/Trust'
+
 export function HomePage() {
   return (
-    <div className="p-8">
-      <h1 className="text-3xl font-bold">Page d'accueil (Publique)</h1>
-    </div>
+    <>
+      <Hero />
+      <main>
+        <Categories />
+        <Steps />
+        <Trust />
+        <Join />
+      </main>
+      <Footer />
+    </>
   )
 }
