@@ -1,1 +1,75 @@
 @import 'tailwindcss';
+
+/* ArtisansDirect brand charter: midnight blue + terracotta, Poppins for titles, Inter for text */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f8f7f4;
+  --color-paper-2: #efede7;
+  --color-paper-3: #e6e3db;
+  --color-ink: #0b1320;
+  --color-ink-2: #2a3445;
+  --color-muted: #566173;
+  --color-rule: #e2dfd6;
+  --color-rule-2: #cfcbc0;
+
+  --color-accent: #c97861;
+  --color-accent-2: #a4513b;
+  --color-accent-pale: #fff1eb;
+
+  --color-board: #0b1320;
+  --color-board-2: #141f33;
+  --color-board-3: #1d2a42;
+  --color-board-type: #f8f7f4;
+
+  --color-cotton: #fffefc;
+  --color-slate: #5f6b7d;
+
+  --color-verified: #0b6b4d;
+  --color-verified-pale: #ddf3e9;
+
+  --radius-card: 20px;
+  --radius-input: 12px;
+
+  --shadow-soft:
+    0 1px 2px color-mix(in oklab, var(--color-ink) 8%, transparent),
+    0 12px 32px -16px color-mix(in oklab, var(--color-ink) 28%, transparent);
+
+  --animate-float: float 6s ease-in-out infinite;
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-2);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  }
+}
