@@ -7,7 +7,7 @@ export function AdminRoute({ children }: { children: ReactNode }) {
   const location = useLocation()
 
   if (isPending) {
-    return <div className="p-8 text-center text-stone-600">Chargement...</div>
+    return <div className="p-8 text-center text-muted">Chargement...</div>
   }
 
   if (!user) {
