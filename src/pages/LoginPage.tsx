@@ -49,9 +49,9 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-73px)] items-center justify-center bg-stone-50 p-4">
-      <div className="w-full max-w-md rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
-        <h1 className="mb-6 text-2xl font-bold text-stone-900">Connexion</h1>
+    <div className="flex min-h-[calc(100vh-73px)] items-center justify-center bg-paper p-4">
+      <div className="w-full max-w-md rounded-card border border-rule bg-cotton p-6 shadow-soft">
+        <h1 className="mb-6 text-2xl font-semibold text-ink">Connexion</h1>
 
         {error && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
@@ -61,7 +61,7 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium text-stone-700">
+            <label htmlFor="email" className="mb-1 block text-sm font-medium text-ink-2">
               Email
             </label>
             <input
@@ -69,13 +69,13 @@ export function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 p-2 text-stone-900"
+              className="min-h-11 w-full rounded-input border border-rule-2 bg-cotton px-3 text-ink hover:border-slate focus-visible:border-accent-2"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-1 block text-sm font-medium text-stone-700">
+            <label htmlFor="password" className="mb-1 block text-sm font-medium text-ink-2">
               Mot de passe
             </label>
             <input
@@ -83,7 +83,7 @@ export function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 p-2 text-stone-900"
+              className="min-h-11 w-full rounded-input border border-rule-2 bg-cotton px-3 text-ink hover:border-slate focus-visible:border-accent-2"
               required
             />
           </div>
@@ -91,29 +91,29 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-stone-900 py-2 font-medium text-white hover:bg-stone-800 disabled:opacity-50"
+            className="min-h-11 w-full rounded-input bg-accent-2 py-2 font-display font-semibold text-cotton transition-colors hover:bg-accent hover:text-ink disabled:opacity-50 disabled:hover:bg-accent-2 disabled:hover:text-cotton"
           >
             {loading ? 'Connexion en cours...' : 'Se connecter'}
           </button>
         </form>
 
         <div className="my-4 flex items-center justify-center gap-2">
-          <span className="h-px flex-1 bg-stone-200" />
-          <span className="text-xs text-stone-400">OU</span>
-          <span className="h-px flex-1 bg-stone-200" />
+          <span className="h-px flex-1 bg-rule-2" />
+          <span className="text-xs text-muted">OU</span>
+          <span className="h-px flex-1 bg-rule-2" />
         </div>
 
         <button
           type="button"
           onClick={handleGoogleLogin}
-          className="w-full rounded-lg border border-stone-300 py-2 font-medium text-stone-700 hover:bg-stone-50"
+          className="min-h-11 w-full rounded-input border border-rule-2 py-2 font-display font-semibold text-ink-2 transition-colors hover:bg-paper-2"
         >
           Continuer avec Google
         </button>
 
-        <p className="mt-6 text-center text-sm text-stone-600">
+        <p className="mt-6 text-center text-sm text-muted">
           Pas encore de compte ?{' '}
-          <Link to="/register" className="font-medium text-stone-900 underline">
+          <Link to="/register" className="font-medium text-accent-2 underline hover:text-accent">
             S'inscrire
           </Link>
         </p>

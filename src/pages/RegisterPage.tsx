@@ -119,9 +119,9 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-73px)] items-center justify-center bg-stone-50 p-4">
-      <div className="w-full max-w-md rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
-        <h1 className="mb-6 text-2xl font-bold text-stone-900">Créer un compte</h1>
+    <div className="flex min-h-[calc(100vh-73px)] items-center justify-center bg-paper p-4">
+      <div className="w-full max-w-md rounded-card border border-rule bg-cotton p-6 shadow-soft">
+        <h1 className="mb-6 text-2xl font-semibold text-ink">Créer un compte</h1>
 
         {displayedError && (
           <div
@@ -134,7 +134,7 @@ export function RegisterPage() {
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <div>
-            <label htmlFor="firstName" className="mb-1 block text-sm font-medium text-stone-700">
+            <label htmlFor="firstName" className="mb-1 block text-sm font-medium text-ink-2">
               Prénom
             </label>
             <input
@@ -143,7 +143,7 @@ export function RegisterPage() {
               autoComplete="given-name"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 p-2 text-stone-900"
+              className="min-h-11 w-full rounded-input border border-rule-2 bg-cotton px-3 text-ink hover:border-slate focus-visible:border-accent-2"
               required
               aria-invalid={!!errors.firstName}
               aria-describedby={errors.firstName ? 'firstName-error' : undefined}
@@ -156,7 +156,7 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="lastName" className="mb-1 block text-sm font-medium text-stone-700">
+            <label htmlFor="lastName" className="mb-1 block text-sm font-medium text-ink-2">
               Nom
             </label>
             <input
@@ -165,7 +165,7 @@ export function RegisterPage() {
               autoComplete="family-name"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 p-2 text-stone-900"
+              className="min-h-11 w-full rounded-input border border-rule-2 bg-cotton px-3 text-ink hover:border-slate focus-visible:border-accent-2"
               required
               aria-invalid={!!errors.lastName}
               aria-describedby={errors.lastName ? 'lastName-error' : undefined}
@@ -178,7 +178,7 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium text-stone-700">
+            <label htmlFor="email" className="mb-1 block text-sm font-medium text-ink-2">
               Email
             </label>
             <input
@@ -187,7 +187,7 @@ export function RegisterPage() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 p-2 text-stone-900"
+              className="min-h-11 w-full rounded-input border border-rule-2 bg-cotton px-3 text-ink hover:border-slate focus-visible:border-accent-2"
               required
               aria-invalid={!!errors.email}
               aria-describedby={errors.email ? 'email-error' : undefined}
@@ -200,7 +200,7 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-1 block text-sm font-medium text-stone-700">
+            <label htmlFor="password" className="mb-1 block text-sm font-medium text-ink-2">
               Mot de passe
             </label>
             <input
@@ -209,12 +209,12 @@ export function RegisterPage() {
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 p-2 text-stone-900"
+              className="min-h-11 w-full rounded-input border border-rule-2 bg-cotton px-3 text-ink hover:border-slate focus-visible:border-accent-2"
               required
               aria-invalid={!!errors.password}
               aria-describedby={errors.password ? 'password-error' : 'password-hint'}
             />
-            <p id="password-hint" className="mt-1 text-sm text-stone-600">
+            <p id="password-hint" className="mt-1 text-sm text-muted">
               Au moins 8 caractères.
             </p>
             {errors.password && (
@@ -225,13 +225,14 @@ export function RegisterPage() {
           </div>
 
           <fieldset>
-            <legend className="mb-2 text-sm font-medium text-stone-700">
+            <legend className="mb-2 text-sm font-medium text-ink-2">
               Je souhaite m'inscrire en tant que :
             </legend>
             <div className="flex gap-6">
               <label className="flex items-center gap-2">
                 <input
                   type="radio"
+                  className="accent-accent-2"
                   name="role"
                   value="client"
                   checked={role === 'client'}
@@ -242,6 +243,7 @@ export function RegisterPage() {
               <label className="flex items-center gap-2">
                 <input
                   type="radio"
+                  className="accent-accent-2"
                   name="role"
                   value="artisan"
                   checked={role === 'artisan'}
@@ -255,32 +257,32 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={loading || accountCreated}
-            className="w-full rounded-lg bg-stone-900 py-2 font-medium text-white hover:bg-stone-800 disabled:opacity-50"
+            className="min-h-11 w-full rounded-input bg-accent-2 py-2 font-display font-semibold text-cotton transition-colors hover:bg-accent hover:text-ink disabled:opacity-50 disabled:hover:bg-accent-2 disabled:hover:text-cotton"
           >
             {loading ? 'Inscription en cours...' : 'Créer mon compte'}
           </button>
         </form>
 
         <div className="my-4 flex items-center justify-center gap-2" aria-hidden="true">
-          <span className="h-px flex-1 bg-stone-200" />
-          <span className="text-xs text-stone-400">OU</span>
-          <span className="h-px flex-1 bg-stone-200" />
+          <span className="h-px flex-1 bg-rule-2" />
+          <span className="text-xs text-muted">OU</span>
+          <span className="h-px flex-1 bg-rule-2" />
         </div>
         <button
           type="button"
           disabled
           aria-describedby="google-unavailable"
-          className="w-full rounded-lg border border-stone-300 py-2 font-medium text-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 w-full rounded-input border border-rule-2 py-2 font-display font-semibold text-ink-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Continuer avec Google
         </button>
-        <p id="google-unavailable" className="mt-2 text-center text-sm text-stone-600">
+        <p id="google-unavailable" className="mt-2 text-center text-sm text-muted">
           La connexion avec Google n'est pas encore disponible.
         </p>
 
-        <p className="mt-6 text-center text-sm text-stone-600">
+        <p className="mt-6 text-center text-sm text-muted">
           Déjà un compte ?{' '}
-          <Link to="/login" className="font-medium text-stone-900 underline">
+          <Link to="/login" className="font-medium text-accent-2 underline hover:text-accent">
             Se connecter
           </Link>
         </p>
