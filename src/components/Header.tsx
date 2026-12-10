@@ -18,6 +18,11 @@ export function Header() {
       <nav className="flex items-center gap-4">
         {user ? (
           <div className="flex items-center gap-4">
+            {(user.role === 'customer' || user.role === 'worker') && (
+              <Link to="/demandes" className="text-sm font-medium text-board-type hover:underline">
+                {user.role === 'customer' ? 'Mes demandes' : 'Demandes reçues'}
+              </Link>
+            )}
             {user.role === 'admin' && (
               <Link to="/admin" className="text-sm font-medium text-board-type hover:underline">
                 Espace admin
