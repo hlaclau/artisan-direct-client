@@ -35,6 +35,7 @@ function ArtisanCard({
       return
     }
     await onDone()
+    setBusy(false)
   }
 
   const approve = async () => {
@@ -63,18 +64,25 @@ function ArtisanCard({
   }
 
   const inputId = `reason-${artisan.id}`
+  // Signing up as an artisan creates an empty profile that cannot be approved until it is filled in
+  const incomplete = !artisan.companyName || !artisan.siret
 
   return (
     <li className="rounded-card border border-rule bg-cotton p-4 shadow-soft">
-      <h2 className="text-lg font-semibold text-ink">{artisan.companyName ?? 'Sans nom'}</h2>
-      <dl className="mt-2 grid gap-1 text-sm text-ink-2">
-        <div>SIRET : {artisan.siret ?? '-'}</div>
-        <div>Téléphone : {artisan.phone ?? '-'}</div>
-        <div>
+      <h3 className="text-lg font-semibold text-ink">{artisan.companyName ?? 'Sans nom'}</h3>
+      <div className="mt-2 grid gap-1 text-sm text-ink-2">
+        <p>SIRET : {artisan.siret ?? '-'}</p>
+        <p>Téléphone : {artisan.phone ?? '-'}</p>
+        <p>
           Adresse : {[artisan.address, artisan.postalCode, artisan.city].filter(Boolean).join(' ')}
-        </div>
-        {artisan.description && <div>{artisan.description}</div>}
-      </dl>
+        </p>
+        {artisan.description && <p>{artisan.description}</p>}
+      </div>
+      {incomplete && (
+        <p className="mt-3 text-sm text-muted">
+          Profil incomplet : l'artisan n'a pas encore renseigné ses informations.
+        </p>
+      )}
 
       {error && (
         <div
@@ -137,7 +145,7 @@ function ArtisanCard({
           <button
             type="button"
             onClick={approve}
-            disabled={busy}
+            disabled={busy || incomplete}
             className="min-h-11 rounded-input bg-accent-2 px-4 font-display font-semibold text-cotton hover:bg-accent hover:text-ink disabled:opacity-50"
           >
             Valider

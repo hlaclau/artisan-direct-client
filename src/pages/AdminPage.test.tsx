@@ -124,4 +124,27 @@ describe('AdminPage', () => {
     expect(await screen.findByText('Une erreur est survenue.')).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent(/500|API/)
   })
+
+  it('does not let the admin approve an incomplete profile', async () => {
+    listPendingArtisans.mockResolvedValue(
+      ok([{ ...artisan('a1', ''), companyName: null, siret: null, phone: null }]),
+    )
+    render(<AdminPage />)
+    expect(await screen.findByText(/Profil incomplet/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Valider' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Refuser' })).toBeEnabled()
+  })
+
+  it('lets the admin try again when the list cannot be refreshed after an approval', async () => {
+    listPendingArtisans
+      .mockResolvedValueOnce(ok([artisan('a1', 'Dupont SARL')]))
+      .mockResolvedValueOnce(fail(500))
+    approveArtisan.mockResolvedValue(ok({}))
+    render(<AdminPage />)
+    await userEvent
+      .setup({ delay: null })
+      .click(await screen.findByRole('button', { name: 'Valider' }))
+    expect(await screen.findByText('Une erreur est survenue.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Valider' })).toBeEnabled()
+  })
 })
