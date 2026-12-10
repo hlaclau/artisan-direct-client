@@ -6,7 +6,7 @@ import { AuthContext, type User } from '../context/AuthContext'
 import { API_BASE_URL } from '../lib/auth-client'
 import { HomePage } from './HomePage'
 
-function setup(user: User | null = null, logout = vi.fn()) {
+function setup(user: User | null = null, logout = vi.fn(async () => {})) {
   render(
     <AuthContext.Provider value={{ user, isPending: false, logout }}>
       <MemoryRouter initialEntries={['/']}>
@@ -15,6 +15,9 @@ function setup(user: User | null = null, logout = vi.fn()) {
           <Route path="/register" element={<p>Register</p>} />
           <Route path="/login" element={<p>Login</p>} />
           <Route path="/account" element={<p>Account</p>} />
+          <Route path="/dashboard" element={<p>Dashboard</p>} />
+          <Route path="/admin" element={<p>Admin</p>} />
+          <Route path="/profil-artisan" element={<p>Artisan profile</p>} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -23,11 +26,12 @@ function setup(user: User | null = null, logout = vi.fn()) {
 }
 
 describe('HomePage', () => {
-  it('renders the hero heading', () => {
+  it('renders the hero heading and logged-out actions', () => {
     setup()
     expect(
       screen.getByRole('heading', { level: 1, name: 'Le bon artisan, près de chez vous' }),
     ).toBeInTheDocument()
+
     const navigation = screen.getByRole('navigation', { name: 'Navigation principale' })
     expect(within(navigation).getByRole('link', { name: 'Connexion' })).toHaveAttribute(
       'href',
@@ -37,17 +41,19 @@ describe('HomePage', () => {
       'href',
       '/register',
     )
-    expect(screen.queryByRole('link', { name: 'Mon profil' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Déconnexion' })).not.toBeInTheDocument()
+    expect(
+      within(navigation).queryByRole('button', { name: 'Déconnexion' }),
+    ).not.toBeInTheDocument()
   })
 
-  it('shows profile and logout actions instead of account creation when signed in', async () => {
+  it('shows profile, dashboard and logout actions instead of account creation when signed in', async () => {
     const user = userEvent.setup()
     const { logout } = setup({
       id: '1',
       name: 'Test User',
       email: 'test@example.com',
       image: '/api/profile/avatar/test-photo.webp',
+      role: 'admin',
     })
     const navigation = screen.getByRole('navigation', { name: 'Navigation principale' })
 
@@ -58,6 +64,14 @@ describe('HomePage', () => {
     expect(within(navigation).getByRole('link', { name: 'Mon profil' })).toHaveAttribute(
       'href',
       '/account',
+    )
+    expect(within(navigation).getByRole('link', { name: 'Espace admin' })).toHaveAttribute(
+      'href',
+      '/admin',
+    )
+    expect(within(navigation).getByRole('link', { name: 'Mon espace' })).toHaveAttribute(
+      'href',
+      '/dashboard',
     )
     expect(within(navigation).getByRole('button', { name: 'Déconnexion' })).toBeInTheDocument()
     expect(

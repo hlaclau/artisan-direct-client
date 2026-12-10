@@ -43,6 +43,11 @@ export function Hero() {
   const displayName = user?.name.trim() || user?.email
   const profilePhotoUrl = user?.image ? new URL(user.image, API_BASE_URL).toString() : null
 
+  const onLogout = async () => {
+    await logout()
+    navigate('/login')
+  }
+
   const onSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
@@ -53,11 +58,6 @@ export function Hero() {
         ? `La recherche n’est pas encore branchée : « ${q} » à ${city}.`
         : 'Indiquez un service et une ville pour lancer la recherche.',
     )
-  }
-
-  const handleLogout = () => {
-    logout()
-    navigate('/login')
   }
 
   return (
@@ -101,9 +101,24 @@ export function Hero() {
                   <Link className={navLink} to="/account">
                     Mon profil
                   </Link>
-                  <button className={btn({ size: 'sm' })} type="button" onClick={handleLogout}>
+                  {user.role === 'admin' && (
+                    <Link
+                      className={`${btn({ quiet: true, size: 'sm' })} hidden sm:inline-flex`}
+                      to="/admin"
+                    >
+                      Espace admin
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    className={btn({ quiet: true, size: 'sm' })}
+                    onClick={onLogout}
+                  >
                     Déconnexion
                   </button>
+                  <Link className={btn({ size: 'sm' })} to="/dashboard">
+                    Mon espace
+                  </Link>
                 </>
               ) : (
                 <>

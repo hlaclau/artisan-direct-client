@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../context/useAuth'
 import { Logo } from './Logo'
 import { container } from './styles'
 
@@ -15,6 +16,7 @@ function Column({ title, children }: { title: string; children: React.ReactNode 
 }
 
 export function Footer() {
+  const { user } = useAuth()
   return (
     <footer className="border-t border-board-type/15 bg-board pt-24 pb-10 text-board-type">
       <div className={container}>
@@ -50,16 +52,26 @@ export function Footer() {
             </li>
           </Column>
           <Column title="ArtisansDirect">
-            <li>
-              <Link className={link} to="/login">
-                Connexion
-              </Link>
-            </li>
-            <li>
-              <Link className={link} to="/register">
-                Créer un compte
-              </Link>
-            </li>
+            {user ? (
+              <li>
+                <Link className={link} to="/dashboard">
+                  Mon espace
+                </Link>
+              </li>
+            ) : (
+              <>
+                <li>
+                  <Link className={link} to="/login">
+                    Connexion
+                  </Link>
+                </li>
+                <li>
+                  <Link className={link} to="/register">
+                    Créer un compte
+                  </Link>
+                </li>
+              </>
+            )}
           </Column>
         </div>
         <p className="mt-16 border-t border-board-type/15 pt-6 text-sm text-board-type/70">
