@@ -14,8 +14,8 @@ export function Header() {
   }
 
   return (
-    <header className="flex items-center justify-between border-b border-stone-200 bg-white px-6 py-4">
-      <Link to="/" className="text-xl font-bold text-stone-900">
+    <header className="flex items-center justify-between border-b border-rule bg-board text-board-type px-6 py-4">
+      <Link to="/" className="font-display text-xl font-semibold text-board-type">
         ArtisansDirect
       </Link>
       <nav className="flex items-center gap-4">
@@ -37,15 +37,20 @@ export function Header() {
                   {displayName?.slice(0, 1).toUpperCase() ?? '?'}
                 </span>
               )}
-              <span className="text-sm text-stone-600">{displayName}</span>
+              <span className="text-sm text-board-type/80">{displayName}</span>
             </div>
-            <Link to="/account" className="text-sm font-medium text-stone-700 hover:text-stone-950">
+            <Link to="/account" className="text-sm font-medium text-board-type hover:underline">
               Mon compte
             </Link>
+            {user.role === 'admin' && (
+              <Link to="/admin" className="text-sm font-medium text-board-type hover:underline">
+                Espace admin
+              </Link>
+            )}
             <button
               type="button"
               onClick={handleLogout}
-              className="rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white hover:bg-red-700"
+              className="rounded-lg bg-accent-2 px-3 py-1.5 text-sm text-white hover:bg-accent"
             >
               Déconnexion
             </button>
@@ -53,7 +58,7 @@ export function Header() {
         ) : (
           <Link
             to="/login"
-            className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm text-white hover:bg-stone-700"
+            className="rounded-lg bg-accent-2 px-3 py-1.5 text-sm text-white hover:bg-accent"
           >
             Connexion
           </Link>

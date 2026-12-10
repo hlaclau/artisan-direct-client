@@ -13,8 +13,8 @@ describe('App', () => {
     )
   })
 
-  it("affiche le titre de la page d'accueil", () => {
+  it('affiche la landing page', () => {
     render(<App />)
-    expect(screen.getByText(/Page d'accueil/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Le bon artisan/ })).toBeInTheDocument()
   })
 })
