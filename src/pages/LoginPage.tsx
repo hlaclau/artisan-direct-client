@@ -11,7 +11,8 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/'
+  const requestedPath = (location.state as { from?: { pathname: string } })?.from?.pathname
+  const from = requestedPath || '/'
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -41,7 +42,7 @@ export function LoginPage() {
     try {
       await authClient.signIn.social({
         provider: 'google',
-        callbackURL: `${window.location.origin}${from}`,
+        callbackURL: `${window.location.origin}${requestedPath || '/dashboard'}`,
       })
     } catch {
       setError('Une erreur est survenue lors de la connexion avec Google.')

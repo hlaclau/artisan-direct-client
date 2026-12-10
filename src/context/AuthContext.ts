@@ -11,6 +11,7 @@ export interface User {
 export interface AuthContextType {
   user: User | null
   isPending: boolean
+  sessionError?: unknown
   logout: () => Promise<void>
 }
 
