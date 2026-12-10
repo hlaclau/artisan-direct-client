@@ -7,8 +7,11 @@ import { AdminPage } from './pages/AdminPage'
 import { ArtisanProfilePage } from './pages/ArtisanProfilePage'
 import { DashboardPage } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
+import { InterventionsPage } from './pages/InterventionsPage'
 import { LoginPage } from './pages/LoginPage'
+import { NewInterventionPage } from './pages/NewInterventionPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { SendInterventionPage } from './pages/SendInterventionPage'
 
 function AppHeader() {
   // The landing page ships its own navigation
@@ -38,6 +41,30 @@ function App() {
             element={
               <ProtectedRoute>
                 <ArtisanProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/demandes"
+            element={
+              <ProtectedRoute>
+                <InterventionsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/demandes/nouvelle"
+            element={
+              <ProtectedRoute>
+                <NewInterventionPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/demandes/:id/envoyer"
+            element={
+              <ProtectedRoute>
+                <SendInterventionPage />
               </ProtectedRoute>
             }
           />
