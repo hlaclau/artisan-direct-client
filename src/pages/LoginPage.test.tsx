@@ -13,14 +13,18 @@ vi.mock('../lib/auth-client', () => ({
   authClient: { signIn: { email: signInEmail, social: signInSocial } },
 }))
 
-function setup() {
+function setup(requestedPath?: string) {
   render(
     <MemoryRouter
-      initialEntries={[{ pathname: '/login', state: { from: { pathname: '/dashboard' } } }]}
+      initialEntries={[
+        { pathname: '/login', state: requestedPath ? { from: { pathname: requestedPath } } : null },
+      ]}
     >
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/dashboard" element={<p>Dashboard</p>} />
+        <Route path="/admin" element={<p>Administration</p>} />
+        <Route path="/" element={<p>Accueil</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -37,7 +41,7 @@ describe('LoginPage', () => {
 
   it('redirects to the initially requested page after login', async () => {
     signInEmail.mockResolvedValue({ error: null })
-    setup()
+    setup('/dashboard')
     await fillAndSubmit()
     expect(await screen.findByText('Dashboard')).toBeInTheDocument()
     expect(signInEmail).toHaveBeenCalledWith({ email: 'a@b.fr', password: 'secret' })
@@ -52,11 +56,38 @@ describe('LoginPage', () => {
 
   it('starts the Google sign-in with the requested page as callback', async () => {
     signInSocial.mockResolvedValue({})
+    setup('/dashboard')
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer avec Google' }))
+    expect(signInSocial).toHaveBeenCalledWith({
+      provider: 'google',
+      callbackURL: `${window.location.origin}/dashboard`,
+    })
+  })
+
+  it('uses the dashboard as the Google callback for a direct visit', async () => {
+    signInSocial.mockResolvedValue({})
     setup()
     await userEvent.click(screen.getByRole('button', { name: 'Continuer avec Google' }))
     expect(signInSocial).toHaveBeenCalledWith({
       provider: 'google',
       callbackURL: `${window.location.origin}/dashboard`,
     })
+  })
+
+  it('preserves an initially requested admin route for Google', async () => {
+    signInSocial.mockResolvedValue({})
+    setup('/admin')
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer avec Google' }))
+    expect(signInSocial).toHaveBeenCalledWith({
+      provider: 'google',
+      callbackURL: `${window.location.origin}/admin`,
+    })
+  })
+
+  it('keeps the home page as the default after an email login', async () => {
+    signInEmail.mockResolvedValue({ error: null })
+    setup()
+    await fillAndSubmit()
+    expect(await screen.findByText('Accueil')).toBeInTheDocument()
   })
 })

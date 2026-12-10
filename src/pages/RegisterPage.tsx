@@ -29,6 +29,8 @@ export function RegisterPage() {
   const [errors, setErrors] = useState<Errors>({})
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+  const googleSubmitting = useRef(false)
   const [accountCreated, setAccountCreated] = useState(false)
   const [registeredUserId, setRegisteredUserId] = useState<string | null>(null)
   const submitting = useRef(false)
@@ -64,6 +66,25 @@ export function RegisterPage() {
     (sessionError || !currentSession?.session || currentSession.user?.id !== registeredUserId)
       ? "Compte créé, mais la session n'a pas pu être confirmée. Veuillez vous connecter."
       : '')
+
+  const handleGoogleLogin = async () => {
+    if (googleSubmitting.current) return
+    googleSubmitting.current = true
+    setGoogleLoading(true)
+    setError('')
+    try {
+      const result = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: `${window.location.origin}/dashboard`,
+      })
+      if (result?.error) setError('La connexion avec Google a échoué. Veuillez réessayer.')
+    } catch {
+      setError('Une erreur est survenue lors de la connexion avec Google.')
+    } finally {
+      googleSubmitting.current = false
+      setGoogleLoading(false)
+    }
+  }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -270,15 +291,12 @@ export function RegisterPage() {
         </div>
         <button
           type="button"
-          disabled
-          aria-describedby="google-unavailable"
+          disabled={googleLoading}
+          onClick={handleGoogleLogin}
           className="min-h-11 w-full rounded-input border border-rule-2 py-2 font-display font-semibold text-ink-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Continuer avec Google
+          {googleLoading ? 'Connexion avec Google...' : 'Continuer avec Google'}
         </button>
-        <p id="google-unavailable" className="mt-2 text-center text-sm text-muted">
-          La connexion avec Google n'est pas encore disponible.
-        </p>
 
         <p className="mt-6 text-center text-sm text-muted">
           Déjà un compte ?{' '}

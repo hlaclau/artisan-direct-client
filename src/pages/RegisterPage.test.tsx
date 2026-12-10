@@ -236,14 +236,22 @@ describe('RegisterPage', () => {
     expect(screen.getByText('Page de connexion')).toBeInTheDocument()
   })
 
-  it('explains that Google is unavailable and does not start OAuth', async () => {
+  it('starts Google authentication with a dashboard callback', async () => {
+    signInSocial.mockResolvedValue({ error: null })
     setup()
     const button = screen.getByRole('button', { name: 'Continuer avec Google' })
-    expect(button).toBeDisabled()
-    expect(button).toHaveAccessibleDescription(
-      "La connexion avec Google n'est pas encore disponible.",
-    )
     await userEvent.click(button)
-    expect(signInSocial).not.toHaveBeenCalled()
+    expect(signInSocial).toHaveBeenCalledWith({
+      provider: 'google',
+      callbackURL: `${window.location.origin}/dashboard`,
+    })
+  })
+
+  it('displays a safe error if Google authentication fails', async () => {
+    signInSocial.mockResolvedValue({ error: { message: 'private details' } })
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer avec Google' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Google a échoué')
+    expect(screen.getByRole('alert')).not.toHaveTextContent('private details')
   })
 })
