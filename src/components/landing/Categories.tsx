@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../context/useAuth'
 import { Icon, type IconName } from './Icon'
 import { container, h2, section } from './styles'
 
@@ -81,6 +82,7 @@ function Tile({ variant = 'plain', className = '', icon, title, text, image }: T
 }
 
 export function Categories() {
+  const { user } = useAuth()
   return (
     <section className={section} id="categories" aria-labelledby="h-cat">
       <div className={container}>
@@ -89,7 +91,7 @@ export function Categories() {
             Un artisan pour chaque projet
           </h2>
           <Link
-            to="/register"
+            to={user ? '/dashboard' : '/register'}
             className="group inline-flex min-h-11 items-center gap-2 font-display font-semibold text-accent-2 no-underline hover:underline"
           >
             Voir toutes les catégories

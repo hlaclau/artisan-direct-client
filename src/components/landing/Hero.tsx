@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context/useAuth'
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Logo'
 import { avatar, badge, btn, container, fieldLabel, input, lead, photoFilter } from './styles'
@@ -36,6 +37,13 @@ const navLink =
 
 export function Hero() {
   const [status, setStatus] = useState('')
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  const onLogout = async () => {
+    await logout()
+    navigate('/login')
+  }
 
   const onSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -67,15 +75,40 @@ export function Hero() {
               </a>
             </div>
             <div className="ml-auto flex items-center gap-2">
-              <Link
-                className={`${btn({ quiet: true, size: 'sm' })} hidden sm:inline-flex`}
-                to="/login"
-              >
-                Connexion
-              </Link>
-              <Link className={btn({ size: 'sm' })} to="/register">
-                Créer un compte
-              </Link>
+              {user ? (
+                <>
+                  {user.role === 'admin' && (
+                    <Link
+                      className={`${btn({ quiet: true, size: 'sm' })} hidden sm:inline-flex`}
+                      to="/admin"
+                    >
+                      Espace admin
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    className={`${btn({ quiet: true, size: 'sm' })} hidden sm:inline-flex`}
+                    onClick={onLogout}
+                  >
+                    Déconnexion
+                  </button>
+                  <Link className={btn({ size: 'sm' })} to="/dashboard">
+                    Mon espace
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    className={`${btn({ quiet: true, size: 'sm' })} hidden sm:inline-flex`}
+                    to="/login"
+                  >
+                    Connexion
+                  </Link>
+                  <Link className={btn({ size: 'sm' })} to="/register">
+                    Créer un compte
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </nav>
