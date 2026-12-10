@@ -9,6 +9,8 @@ import { DashboardPage } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { AccountPage } from './pages/AccountPage'
+import { DoomEasterEgg } from './components/DoomEasterEgg'
 
 function AppHeader() {
   // The landing page ships its own navigation
@@ -21,6 +23,7 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <AppHeader />
+        <DoomEasterEgg />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -30,6 +33,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              <ProtectedRoute>
+                <AccountPage />
               </ProtectedRoute>
             }
           />
