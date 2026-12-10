@@ -8,7 +8,10 @@ import { AdminPage } from './pages/AdminPage'
 import { ArtisanProfilePage } from './pages/ArtisanProfilePage'
 import { DashboardPage } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
+import { InterventionsPage } from './pages/InterventionsPage'
 import { LoginPage } from './pages/LoginPage'
+import { NewInterventionPage } from './pages/NewInterventionPage'
+import { SendInterventionPage } from './pages/SendInterventionPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ChooseRolePage } from './pages/ChooseRolePage'
 
@@ -42,6 +45,30 @@ function App() {
               element={
                 <ProtectedRoute>
                   <ArtisanProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/demandes"
+              element={
+                <ProtectedRoute>
+                  <InterventionsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/demandes/nouvelle"
+              element={
+                <ProtectedRoute>
+                  <NewInterventionPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/demandes/:id/envoyer"
+              element={
+                <ProtectedRoute>
+                  <SendInterventionPage />
                 </ProtectedRoute>
               }
             />

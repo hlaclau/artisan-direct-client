@@ -83,7 +83,7 @@ export interface PendingArtisan {
   createdAt: string
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
+async function request<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
   try {
     const res = await fetch(`${baseURL}${path}`, {
       credentials: 'include',
@@ -91,20 +91,94 @@ async function call<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> 
       headers: { 'content-type': 'application/json', ...init?.headers },
     })
     if (!res.ok) return { data: null, error: await toError(res) }
-    return { data: (await res.json()) as T, error: null }
+    return { data: (res.status === 204 ? null : await res.json()) as T, error: null }
   } catch {
     return { data: null, error: { status: 0, issues: [] } }
   }
 }
 
+export interface Trade {
+  id: string
+  slug: string
+  name: string
+}
+
+export type InterventionStatus =
+  | 'draft'
+  | 'submitted'
+  | 'quoted'
+  | 'accepted'
+  | 'scheduled'
+  | 'in_progress'
+  | 'completed'
+  | 'paid'
+  | 'cancelled'
+
+export type Urgency = 'low' | 'normal' | 'urgent'
+
+export interface Address {
+  street: string
+  postalCode: string
+  city: string
+}
+
+export interface Intervention {
+  id: string
+  tradeId: string
+  title: string
+  description: string
+  urgency: Urgency
+  address: Address
+  status: InterventionStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export interface InterventionInput {
+  tradeId: string
+  title: string
+  description: string
+  urgency: Urgency
+  address: Address
+}
+
+export interface ArtisanOption {
+  id: string
+  companyName: string
+  city: string
+  description: string | null
+}
+
+export const listTrades = () => request<{ data: Trade[] }>('/api/trades')
+
+export const listInterventions = () =>
+  request<{ data: Intervention[]; meta: { total: number } }>('/api/interventions?pageSize=100')
+
+export const createIntervention = (input: InterventionInput) =>
+  request<Intervention>('/api/interventions', { method: 'POST', body: JSON.stringify(input) })
+
+export const deleteIntervention = (id: string) =>
+  request<null>(`/api/interventions/${id}`, { method: 'DELETE' })
+
+export const listEligibleArtisans = () =>
+  request<{ data: ArtisanOption[] }>('/api/interventions/artisans')
+
+export const submitIntervention = (id: string, artisanIds: string[]) =>
+  request<{ data: unknown[] }>(`/api/interventions/${id}/submissions`, {
+    method: 'POST',
+    body: JSON.stringify({ artisanIds }),
+  })
+
 export const listPendingArtisans = () =>
-  call<PendingArtisan[]>('/api/admin/artisans?status=pending')
+  request<PendingArtisan[]>('/api/admin/artisans?status=pending')
 
 export const approveArtisan = (id: string) =>
-  call<PendingArtisan>(`/api/admin/artisans/${encodeURIComponent(id)}/approve`, { method: 'POST' })
+  request<PendingArtisan>(`/api/admin/artisans/${encodeURIComponent(id)}/approve`, {
+    method: 'POST',
+  })
 
 export const rejectArtisan = (id: string, reason: string) =>
-  call<PendingArtisan>(`/api/admin/artisans/${encodeURIComponent(id)}/reject`, {
+  request<PendingArtisan>(`/api/admin/artisans/${encodeURIComponent(id)}/reject`, {
     method: 'POST',
     body: JSON.stringify({ reason }),
   })
