@@ -2,16 +2,19 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
+import { AuthContext, type User } from '../context/AuthContext'
 import { HomePage } from './HomePage'
 
-function setup() {
+function setup(user: User | null = null) {
   render(
-    <MemoryRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/register" element={<p>Register</p>} />
-      </Routes>
-    </MemoryRouter>,
+    <AuthContext.Provider value={{ user, isPending: false, logout: async () => {} }}>
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/register" element={<p>Register</p>} />
+        </Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>,
   )
 }
 
@@ -43,5 +46,21 @@ describe('HomePage', () => {
     await userEvent.type(screen.getByLabelText('Email'), 'a@b.fr')
     await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
     expect(screen.getByText('Register')).toBeInTheDocument()
+  })
+
+  it('shows login and register links when logged out', () => {
+    setup()
+    expect(screen.getAllByRole('link', { name: 'Connexion' })[0]).toHaveAttribute('href', '/login')
+    expect(screen.queryByRole('button', { name: 'Déconnexion' })).not.toBeInTheDocument()
+  })
+
+  it('shows account actions when logged in', () => {
+    setup({ id: '1', email: 'a@b.fr', name: 'A', role: 'user' })
+    expect(screen.getAllByRole('link', { name: 'Mon espace' })[0]).toHaveAttribute(
+      'href',
+      '/dashboard',
+    )
+    expect(screen.getByRole('button', { name: 'Déconnexion' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Connexion' })).not.toBeInTheDocument()
   })
 })
