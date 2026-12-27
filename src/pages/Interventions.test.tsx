@@ -138,6 +138,23 @@ describe('SendInterventionPage', () => {
     { id: 'a2', companyName: 'Martin Élec', city: 'Villeurbanne', description: 'Depuis 2010' },
   ]
 
+  it('preselects the artisan chosen from their profile', async () => {
+    api.listEligibleArtisans.mockResolvedValue({ data: { data: artisans }, error: null })
+    renderAt('/demandes/i1/envoyer?artisan=a2')
+    await screen.findByText('Martin Élec')
+    expect(screen.getByRole('checkbox', { name: /Martin Élec/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Dupont Plomberie/ })).not.toBeChecked()
+  })
+
+  it('ignores a preselected artisan that is not eligible', async () => {
+    api.listEligibleArtisans.mockResolvedValue({ data: { data: artisans }, error: null })
+    renderAt('/demandes/i1/envoyer?artisan=zzz')
+    await screen.findByText('Martin Élec')
+    expect(screen.getAllByRole('checkbox').every((c) => !(c as HTMLInputElement).checked)).toBe(
+      true,
+    )
+  })
+
   it('sends to the selected artisans', async () => {
     api.listEligibleArtisans.mockResolvedValue({ data: { data: artisans }, error: null })
     api.submitIntervention.mockResolvedValue({ data: { data: [] }, error: null })

@@ -50,11 +50,11 @@ export function Hero() {
     const data = new FormData(e.currentTarget)
     const q = String(data.get('q') ?? '').trim()
     const city = String(data.get('city') ?? '').trim()
-    setStatus(
-      q && city
-        ? `La recherche n’est pas encore branchée : « ${q} » à ${city}.`
-        : 'Indiquez un service et une ville pour lancer la recherche.',
-    )
+    if (!q || !city) {
+      setStatus('Indiquez un service et une ville pour lancer la recherche.')
+      return
+    }
+    navigate(`/artisans?${new URLSearchParams({ q, address: city })}`)
   }
 
   return (
@@ -172,14 +172,14 @@ export function Hero() {
 
             <div className="mt-6 flex max-w-[680px] flex-wrap gap-2">
               {categories.map((c) => (
-                <a
+                <Link
                   key={c.name}
-                  href="#categories"
+                  to={`/artisans?${new URLSearchParams({ trade: c.name })}`}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full border border-board-type/20 bg-board-type/5 px-4 text-sm leading-none font-medium text-board-type no-underline transition-colors hover:border-accent hover:bg-board-type/15"
                 >
                   <Icon name={c.icon} className="size-[18px] text-accent" />
                   {c.name}
-                </a>
+                </Link>
               ))}
             </div>
           </div>

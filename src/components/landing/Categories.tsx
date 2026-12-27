@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { useAuth } from '../../context/useAuth'
 import { Icon, type IconName } from './Icon'
 import { container, h2, section } from './styles'
 
@@ -45,7 +44,7 @@ function Tile({ variant = 'plain', className = '', icon, title, text, image }: T
   const v = variants[variant]
   return (
     <Link
-      to="/register"
+      to={`/artisans?${new URLSearchParams({ trade: title })}`}
       className={`group relative flex min-h-[168px] min-w-0 flex-col justify-between gap-6 rounded-card border p-6 no-underline transition duration-200 hover:-translate-y-[3px] hover:shadow-soft ${v.tile} ${className}`}
     >
       {image && (
@@ -82,7 +81,6 @@ function Tile({ variant = 'plain', className = '', icon, title, text, image }: T
 }
 
 export function Categories() {
-  const { user } = useAuth()
   return (
     <section className={section} id="categories" aria-labelledby="h-cat">
       <div className={container}>
@@ -91,7 +89,7 @@ export function Categories() {
             Un artisan pour chaque projet
           </h2>
           <Link
-            to={user ? '/dashboard' : '/register'}
+            to="/artisans"
             className="group inline-flex min-h-11 items-center gap-2 font-display font-semibold text-accent-2 no-underline hover:underline"
           >
             Voir toutes les catégories

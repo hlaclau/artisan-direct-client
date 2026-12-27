@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { listEligibleArtisans, submitIntervention, type ArtisanOption } from '../lib/api'
 
 const MAX_ARTISANS = 5
@@ -8,14 +8,20 @@ export function SendInterventionPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const [artisans, setArtisans] = useState<ArtisanOption[] | null>(null)
-  const [selected, setSelected] = useState<string[]>([])
+  const [searchParams] = useSearchParams()
+  const preselected = searchParams.get('artisan')
+  const [selected, setSelected] = useState<string[]>(preselected ? [preselected] : [])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     void listEligibleArtisans().then((result) => {
       if (result.error) setError('Impossible de charger les artisans.')
-      else setArtisans(result.data.data)
+      else {
+        setArtisans(result.data.data)
+        // Drop a preselected artisan that cannot receive this request
+        setSelected((current) => current.filter((v) => result.data.data.some((a) => a.id === v)))
+      }
     })
   }, [])
 
