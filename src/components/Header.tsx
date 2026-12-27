@@ -16,6 +16,9 @@ export function Header() {
         ArtisansDirect
       </Link>
       <nav className="flex items-center gap-4">
+        <Link to="/artisans" className="text-sm font-medium text-board-type hover:underline">
+          Trouver un artisan
+        </Link>
         {user ? (
           <div className="flex items-center gap-4">
             {(user.role === 'customer' || user.role === 'worker') && (
