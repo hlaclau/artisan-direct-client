@@ -14,6 +14,24 @@ Front-end of **ArtisansDirect**, a platform connecting clients with craftspeople
 - [Lefthook](https://lefthook.dev) + [commitlint](https://commitlint.js.org) (git hooks)
 - [mise](https://mise.jdx.dev) – tool versions and tasks
 
+## Quickstart
+
+Full stack from scratch (needs [mise](https://mise.jdx.dev), [Docker](https://docs.docker.com/get-docker/) and a clone of [artisan-direct-api](https://github.com/hlaclau/artisan-direct-api) next to this repo):
+
+```sh
+# 1. API + database (in ../artisan-direct-api)
+cd ../artisan-direct-api
+mise install && mise run install && cp .env.example .env   # set BETTER_AUTH_SECRET
+mise run services && mise run db:migrate && mise run dev   # http://localhost:3000
+
+# 2. Client (in this repo, other terminal)
+cd ../artisan-direct-client
+mise install && mise run install && cp .env.example .env
+mise run dev                                               # http://localhost:5173
+```
+
+`VITE_API_URL` (in `.env`) must point to the API. The API's `TRUSTED_ORIGIN` must be the client's origin (`http://localhost:5173` by default), otherwise CORS and cookies are rejected. Or run everything in containers with `docker compose -f docker-compose.full.yml up --build` from the API repo.
+
 ## Getting started
 
 1. Install [mise](https://mise.jdx.dev/getting-started.html)
@@ -53,6 +71,18 @@ Run `mise tasks` to list them all.
 | `mise run test:watch` | Run tests in watch mode                        |
 | `mise run check`      | Lint + format check                            |
 | `mise run ci`         | Lint, format check, typecheck, tests and build |
+
+## Environment variables
+
+| Variable       | Description                                                               |
+| -------------- | ------------------------------------------------------------------------- |
+| `VITE_API_URL` | Base URL of the API (default `http://localhost:3000`), see `.env.example` |
+
+It is inlined at build time (`VITE_API_URL` build arg in the Dockerfile).
+
+## Documentation
+
+- [Route architecture](docs/routes.md)
 
 ## Git hooks
 
