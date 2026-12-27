@@ -4,11 +4,14 @@ import {
   createArtisanProfile,
   createIntervention,
   deleteIntervention,
+  geocodeAddress,
+  getArtisan,
   listEligibleArtisans,
   listInterventions,
   listPendingArtisans,
   listTrades,
   rejectArtisan,
+  searchArtisans,
   submitIntervention,
 } from './api'
 
@@ -110,6 +113,56 @@ describe('api', () => {
   it('returns a status 0 error when the network fails', async () => {
     fetchMock.mockRejectedValue(new Error('offline'))
     expect((await listTrades()).error).toEqual({ status: 0, issues: [] })
+  })
+
+  describe('artisan search', () => {
+    it('builds the query string and skips empty values', async () => {
+      fetchMock.mockReturnValue(json({ data: [], meta: { page: 1, pageSize: 20, total: 0 } }))
+      await searchArtisans({ trade: 'plomberie', q: '', lat: 45.7, lng: 4.8, sort: 'distance' })
+      const { url } = lastCall()
+      expect(url.endsWith('/api/artisans?trade=plomberie&lat=45.7&lng=4.8&sort=distance')).toBe(
+        true,
+      )
+    })
+
+    it('calls the bare endpoint without params', async () => {
+      fetchMock.mockReturnValue(json({ data: [], meta: { page: 1, pageSize: 20, total: 0 } }))
+      await searchArtisans({})
+      expect(lastCall().url.endsWith('/api/artisans')).toBe(true)
+    })
+
+    it('fetches one artisan by encoded id', async () => {
+      fetchMock.mockReturnValue(json({ id: 'a/1' }))
+      const result = await getArtisan('a/1')
+      expect(lastCall().url.endsWith('/api/artisans/a%2F1')).toBe(true)
+      expect(result.data?.id).toBe('a/1')
+    })
+
+    it('returns a 404 error for an unknown artisan', async () => {
+      fetchMock.mockReturnValue(json({ message: 'Artisan not found' }, 404))
+      expect((await getArtisan('x')).error?.status).toBe(404)
+    })
+  })
+
+  describe('geocodeAddress', () => {
+    it('returns the coordinates of the first match', async () => {
+      fetchMock.mockReturnValue(
+        json({
+          features: [{ geometry: { coordinates: [4.83, 45.76] }, properties: { label: 'Lyon' } }],
+        }),
+      )
+      expect(await geocodeAddress('Lyon 3')).toEqual({ lat: 45.76, lng: 4.83, label: 'Lyon' })
+      expect(lastCall().url).toContain('q=Lyon%203')
+    })
+
+    it('returns null when nothing matches, on HTTP error and on network failure', async () => {
+      fetchMock.mockReturnValueOnce(json({ features: [] }))
+      expect(await geocodeAddress('zzz')).toBeNull()
+      fetchMock.mockReturnValueOnce(json({}, 500))
+      expect(await geocodeAddress('zzz')).toBeNull()
+      fetchMock.mockRejectedValueOnce(new Error('offline'))
+      expect(await geocodeAddress('zzz')).toBeNull()
+    })
   })
 
   describe('createArtisanProfile', () => {
