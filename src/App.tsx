@@ -5,7 +5,9 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import { RoleGate } from './components/RoleGate'
 import { AuthProvider } from './context/AuthProvider'
 import { AdminPage } from './pages/AdminPage'
+import { ArtisanDetailPage } from './pages/ArtisanDetailPage'
 import { ArtisanProfilePage } from './pages/ArtisanProfilePage'
+import { ArtisansSearchPage } from './pages/ArtisansSearchPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
 import { InterventionsPage } from './pages/InterventionsPage'
@@ -29,6 +31,8 @@ function App() {
         <RoleGate>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/artisans" element={<ArtisansSearchPage />} />
+            <Route path="/artisans/:id" element={<ArtisanDetailPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/choix-role" element={<ChooseRolePage />} />
