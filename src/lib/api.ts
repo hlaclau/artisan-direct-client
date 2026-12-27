@@ -182,3 +182,84 @@ export const rejectArtisan = (id: string, reason: string) =>
     method: 'POST',
     body: JSON.stringify({ reason }),
   })
+
+export type ArtisanSort = 'relevance' | 'distance' | 'rating' | 'price'
+
+export interface ArtisanTrade {
+  slug: string
+  name: string
+}
+
+export interface ArtisanSummary {
+  id: string
+  displayName: string
+  description: string | null
+  city: string | null
+  trades: ArtisanTrade[]
+  rates: { hourlyRate: number | null; travelFee: number | null }
+  ratingAverage: number | null
+  reviewCount: number
+  distanceKm: number | null
+}
+
+export interface PublicArtisan extends ArtisanSummary {
+  serviceArea: {
+    address: string
+    latitude: number
+    longitude: number
+    radiusKm: number
+  } | null
+  photos: { id: string; url: string; createdAt: string }[]
+}
+
+export interface ArtisanSearchParams {
+  trade?: string
+  q?: string
+  lat?: number
+  lng?: number
+  maxHourlyRate?: number
+  sort?: ArtisanSort
+  page?: number
+  pageSize?: number
+}
+
+export interface ArtisanSearchResult {
+  data: ArtisanSummary[]
+  meta: { page: number; pageSize: number; total: number }
+}
+
+export const searchArtisans = (params: ArtisanSearchParams) => {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') query.set(key, String(value))
+  }
+  const qs = query.toString()
+  return request<ArtisanSearchResult>(`/api/artisans${qs ? `?${qs}` : ''}`)
+}
+
+export const getArtisan = (id: string) =>
+  request<PublicArtisan>(`/api/artisans/${encodeURIComponent(id)}`)
+
+export interface GeoPoint {
+  lat: number
+  lng: number
+  label: string
+}
+
+// Turns a free-form address or city into coordinates with the public French address API
+export async function geocodeAddress(address: string): Promise<GeoPoint | null> {
+  try {
+    const url = `https://api-adresse.data.gouv.fr/search/?limit=1&q=${encodeURIComponent(address)}`
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const body = (await res.json()) as {
+      features?: { geometry: { coordinates: [number, number] }; properties: { label: string } }[]
+    }
+    const feature = body.features?.[0]
+    if (!feature) return null
+    const [lng, lat] = feature.geometry.coordinates
+    return { lat, lng, label: feature.properties.label }
+  } catch {
+    return null
+  }
+}
