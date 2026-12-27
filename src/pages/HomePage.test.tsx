@@ -1,9 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AuthContext, type User } from '../context/AuthContext'
 import { HomePage } from './HomePage'
+
+function SearchProbe() {
+  const { pathname, search } = useLocation()
+  return <p>{`Search ${pathname}${search}`}</p>
+}
 
 function setup(user: User | null = null) {
   render(
@@ -12,6 +17,7 @@ function setup(user: User | null = null) {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/register" element={<p>Register</p>} />
+          <Route path="/artisans" element={<SearchProbe />} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -30,6 +36,22 @@ describe('HomePage', () => {
     setup()
     await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
     expect(screen.getByText(/Indiquez un service et une ville/)).toBeInTheDocument()
+  })
+
+  it('opens the artisan search with the service and city', async () => {
+    setup()
+    await userEvent.type(screen.getByLabelText('Quel service ?'), 'fuite')
+    await userEvent.type(screen.getByLabelText('Ville ou code postal'), 'Lyon')
+    await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+    expect(screen.getByText('Search /artisans?q=fuite&address=Lyon')).toBeInTheDocument()
+  })
+
+  it('links the categories to the artisan search', () => {
+    setup()
+    expect(screen.getAllByRole('link', { name: 'Jardinage' })[0]).toHaveAttribute(
+      'href',
+      '/artisans?trade=Jardinage',
+    )
   })
 
   it('switches the booking step panel', async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { createIntervention, listTrades, type Trade, type Urgency } from '../lib/api'
 
 const inputClass =
@@ -13,6 +13,7 @@ const urgencies: { value: Urgency; label: string }[] = [
 
 export function NewInterventionPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [trades, setTrades] = useState<Trade[]>([])
   const [tradeId, setTradeId] = useState('')
   const [title, setTitle] = useState('')
@@ -60,7 +61,11 @@ export function NewInterventionPage() {
       )
       return
     }
-    navigate(`/demandes/${result.data.id}/envoyer`)
+    // Keep the artisan chosen from their profile so the next step preselects them
+    const artisan = searchParams.get('artisan')
+    navigate(
+      `/demandes/${result.data.id}/envoyer${artisan ? `?artisan=${encodeURIComponent(artisan)}` : ''}`,
+    )
   }
 
   return (
