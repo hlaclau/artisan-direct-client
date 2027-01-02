@@ -2,28 +2,36 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { OwnArtisanProfileDetails } from '../lib/api'
+import { storedProfile } from '../test/artisan-profile'
 import { ArtisanProfilePage } from './ArtisanProfilePage'
 
-const { createArtisanProfile, getMyArtisanProfile } = vi.hoisted(() => ({
+const {
+  createArtisanProfile,
+  getMyArtisanProfileDetails,
+  replaceMyArtisanProfile,
+  resubmitMyArtisanProfile,
+} = vi.hoisted(() => ({
   createArtisanProfile: vi.fn(),
-  getMyArtisanProfile: vi.fn(),
+  getMyArtisanProfileDetails: vi.fn(),
+  replaceMyArtisanProfile: vi.fn(),
+  resubmitMyArtisanProfile: vi.fn(),
 }))
 
-vi.mock('../lib/api', () => ({ createArtisanProfile, getMyArtisanProfile }))
+vi.mock('../lib/api', () => ({
+  createArtisanProfile,
+  getMyArtisanProfileDetails,
+  replaceMyArtisanProfile,
+  resubmitMyArtisanProfile,
+}))
 
 const noProfile = {
   data: null,
   error: { status: 404, message: 'Artisan profile not found', issues: [] },
 }
 
-const ownProfile = (overrides: Record<string, unknown> = {}) => ({
-  data: {
-    id: 'artisan-1',
-    companyName: 'Dupont SARL',
-    validationStatus: 'pending',
-    validationReason: null,
-    ...overrides,
-  },
+const ownProfile = (overrides: Partial<OwnArtisanProfileDetails> = {}) => ({
+  data: storedProfile({ validationStatus: 'pending', validationReason: null, ...overrides }),
   error: null,
 })
 
@@ -62,7 +70,7 @@ async function setup() {
 describe('ArtisanProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    getMyArtisanProfile.mockResolvedValue(noProfile)
+    getMyArtisanProfileDetails.mockResolvedValue(noProfile)
   })
 
   it('rejects a SIRET that is not 14 digits without calling the API', async () => {
@@ -75,7 +83,7 @@ describe('ArtisanProfilePage', () => {
   it('sends the profile, then shows that it waits for validation', async () => {
     createArtisanProfile.mockResolvedValue({ data: { validationStatus: 'pending' }, error: null })
     await setup()
-    getMyArtisanProfile.mockResolvedValue(ownProfile())
+    getMyArtisanProfileDetails.mockResolvedValue(ownProfile())
     await fill()
     expect(await screen.findByText(/en attente de validation/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Créer mon profil' })).not.toBeInTheDocument()
@@ -87,7 +95,7 @@ describe('ArtisanProfilePage', () => {
       }),
     )
     // The status comes from the API, not from what the form assumes
-    expect(getMyArtisanProfile).toHaveBeenCalledTimes(2)
+    expect(getMyArtisanProfileDetails).toHaveBeenCalledTimes(2)
   })
 
   it('says which field is too long without calling the server', async () => {
@@ -117,7 +125,7 @@ describe('ArtisanProfilePage', () => {
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/^SIRET/)).toHaveAttribute('aria-invalid', 'true')
     // A SIRET conflict is not a reason to leave the form
-    expect(getMyArtisanProfile).toHaveBeenCalledTimes(1)
+    expect(getMyArtisanProfileDetails).toHaveBeenCalledTimes(1)
   })
 
   it('shows the profile when it was created elsewhere in the meantime', async () => {
@@ -126,12 +134,12 @@ describe('ArtisanProfilePage', () => {
       error: { status: 409, message: 'Artisan profile already exists', issues: [] },
     })
     await setup()
-    getMyArtisanProfile.mockResolvedValue(ownProfile({ validationStatus: 'approved' }))
+    getMyArtisanProfileDetails.mockResolvedValue(ownProfile({ validationStatus: 'approved' }))
     await fill()
     expect(await screen.findByText('Validé')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Créer mon profil' })).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(getMyArtisanProfile).toHaveBeenCalledTimes(2)
+    expect(getMyArtisanProfileDetails).toHaveBeenCalledTimes(2)
   })
 
   it('points at the fields the API rejected', async () => {
@@ -162,20 +170,20 @@ describe('ArtisanProfilePage validation status', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('shows a loading message and no form while the profile is being fetched', () => {
-    getMyArtisanProfile.mockReturnValue(new Promise(() => {}))
+    getMyArtisanProfileDetails.mockReturnValue(new Promise(() => {}))
     renderPage()
     expect(screen.getByText('Chargement...')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Créer mon profil' })).not.toBeInTheDocument()
   })
 
   it('shows the form when the artisan has no complete profile yet', async () => {
-    getMyArtisanProfile.mockResolvedValue(noProfile)
+    getMyArtisanProfileDetails.mockResolvedValue(noProfile)
     await setup()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('shows a pending profile as waiting for validation', async () => {
-    getMyArtisanProfile.mockResolvedValue(ownProfile({ validationStatus: 'pending' }))
+    getMyArtisanProfileDetails.mockResolvedValue(ownProfile({ validationStatus: 'pending' }))
     renderPage()
     expect(await screen.findByText('En attente')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -191,7 +199,7 @@ describe('ArtisanProfilePage validation status', () => {
   })
 
   it('shows an approved profile as validated', async () => {
-    getMyArtisanProfile.mockResolvedValue(ownProfile({ validationStatus: 'approved' }))
+    getMyArtisanProfileDetails.mockResolvedValue(ownProfile({ validationStatus: 'approved' }))
     renderPage()
     expect(await screen.findByText('Validé')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -201,7 +209,7 @@ describe('ArtisanProfilePage validation status', () => {
   })
 
   it('shows a rejected profile with the reason given by the administrator', async () => {
-    getMyArtisanProfile.mockResolvedValue(
+    getMyArtisanProfileDetails.mockResolvedValue(
       ownProfile({ validationStatus: 'rejected', validationReason: 'SIRET introuvable' }),
     )
     renderPage()
@@ -213,7 +221,7 @@ describe('ArtisanProfilePage validation status', () => {
   })
 
   it('still says a rejected profile was refused when no reason is stored', async () => {
-    getMyArtisanProfile.mockResolvedValue(ownProfile({ validationStatus: 'rejected' }))
+    getMyArtisanProfileDetails.mockResolvedValue(ownProfile({ validationStatus: 'rejected' }))
     renderPage()
     expect(await screen.findByText('Refusé')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent("Aucun motif n'a été communiqué.")
@@ -222,8 +230,11 @@ describe('ArtisanProfilePage validation status', () => {
   it.each([500, 0])(
     'hides a technical failure (status %i) and lets the artisan retry',
     async (status) => {
-      getMyArtisanProfile.mockResolvedValueOnce({ data: null, error: { status, issues: [] } })
-      getMyArtisanProfile.mockResolvedValueOnce(ownProfile({ validationStatus: 'approved' }))
+      getMyArtisanProfileDetails.mockResolvedValueOnce({
+        data: null,
+        error: { status, issues: [] },
+      })
+      getMyArtisanProfileDetails.mockResolvedValueOnce(ownProfile({ validationStatus: 'approved' }))
       renderPage()
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Impossible de charger votre profil. Veuillez réessayer.',
@@ -234,12 +245,12 @@ describe('ArtisanProfilePage validation status', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
       expect(await screen.findByText('Validé')).toBeInTheDocument()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-      expect(getMyArtisanProfile).toHaveBeenCalledTimes(2)
+      expect(getMyArtisanProfileDetails).toHaveBeenCalledTimes(2)
     },
   )
 
   it('asks a signed-out artisan to sign in again, without a retry button', async () => {
-    getMyArtisanProfile.mockResolvedValue({ data: null, error: { status: 401, issues: [] } })
+    getMyArtisanProfileDetails.mockResolvedValue({ data: null, error: { status: 401, issues: [] } })
     renderPage()
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Votre session a expiré. Veuillez vous reconnecter.',
@@ -249,7 +260,7 @@ describe('ArtisanProfilePage validation status', () => {
   })
 
   it('explains that only artisan accounts have a profile, with nothing to click', async () => {
-    getMyArtisanProfile.mockResolvedValue({ data: null, error: { status: 403, issues: [] } })
+    getMyArtisanProfileDetails.mockResolvedValue({ data: null, error: { status: 403, issues: [] } })
     renderPage()
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Seuls les comptes artisan ont un profil artisan.',
@@ -259,10 +270,143 @@ describe('ArtisanProfilePage validation status', () => {
   })
 
   it('does not crash on a status it does not know', async () => {
-    getMyArtisanProfile.mockResolvedValue(ownProfile({ validationStatus: 'suspended' }))
+    getMyArtisanProfileDetails.mockResolvedValue(ownProfile({ validationStatus: 'suspended' }))
     renderPage()
     expect(await screen.findByText('Statut inconnu')).toBeInTheDocument()
     expect(screen.getByText('Dupont SARL')).toBeInTheDocument()
     expect(screen.queryByText(/Motif du refus/)).not.toBeInTheDocument()
+  })
+})
+
+describe('ArtisanProfilePage rejected profile', () => {
+  const rejected = () =>
+    ownProfile({ validationStatus: 'rejected', validationReason: 'SIRET introuvable' })
+  const resubmit = () => screen.getByRole('button', { name: 'Demander une nouvelle validation' })
+
+  beforeEach(() => vi.clearAllMocks())
+
+  it('offers the correction and the new validation next to the reason', async () => {
+    getMyArtisanProfileDetails.mockResolvedValue(rejected())
+    renderPage()
+    expect(await screen.findByText('Refusé')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Motif du refus : SIRET introuvable')
+    expect(screen.getByRole('button', { name: 'Corriger mon profil' })).toBeInTheDocument()
+    expect(resubmit()).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Retour au tableau de bord' })).toBeInTheDocument()
+  })
+
+  it.each(['pending', 'approved', 'suspended'])(
+    'offers neither the correction nor the new validation for the %s status',
+    async (validationStatus) => {
+      getMyArtisanProfileDetails.mockResolvedValue(ownProfile({ validationStatus }))
+      renderPage()
+      expect(await screen.findByText('Dupont SARL')).toBeInTheDocument()
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
+      expect(screen.queryByRole('form')).not.toBeInTheDocument()
+    },
+  )
+
+  it('shows the new status without reading the profile again once the validation is asked', async () => {
+    getMyArtisanProfileDetails.mockResolvedValue(rejected())
+    resubmitMyArtisanProfile.mockResolvedValue(ownProfile())
+    renderPage()
+    await screen.findByText('Refusé')
+    await userEvent.click(resubmit())
+
+    expect(await screen.findByText('En attente')).toBeInTheDocument()
+    expect(screen.getByText(/Votre demande a été envoyée/)).toBeInTheDocument()
+    expect(screen.queryByText('Refusé')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByText('Dupont SARL')).toBeInTheDocument()
+    expect(getMyArtisanProfileDetails).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the status again when the API says it is not rejected anymore', async () => {
+    getMyArtisanProfileDetails.mockResolvedValueOnce(rejected())
+    getMyArtisanProfileDetails.mockResolvedValueOnce(ownProfile({ validationStatus: 'approved' }))
+    resubmitMyArtisanProfile.mockResolvedValue({
+      data: null,
+      error: { status: 409, message: 'Artisan profile is already approved', issues: [] },
+    })
+    renderPage()
+    await screen.findByText('Refusé')
+    await userEvent.click(resubmit())
+
+    expect(await screen.findByText('Validé')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(getMyArtisanProfileDetails).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the corrected company name, then the new status after the validation is asked', async () => {
+    const corrected = storedProfile({ companyName: 'Dupont et Fils', phone: '0698765432' })
+    getMyArtisanProfileDetails.mockResolvedValue(rejected())
+    replaceMyArtisanProfile.mockResolvedValue({ data: corrected, error: null })
+    resubmitMyArtisanProfile.mockResolvedValue(
+      ownProfile({ companyName: 'Dupont et Fils', phone: '0698765432' }),
+    )
+    const user = userEvent.setup({ delay: null })
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Corriger mon profil' }))
+    const name = screen.getByLabelText(/^Nom de l'entreprise/)
+    await user.clear(name)
+    await user.click(name)
+    await user.paste('Dupont et Fils')
+    const phone = screen.getByLabelText(/^Téléphone/)
+    await user.clear(phone)
+    await user.click(phone)
+    await user.paste('0698765432')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
+
+    expect(await screen.findByText(/Vos modifications sont enregistrées/)).toBeInTheDocument()
+    expect(screen.getByText('Dupont et Fils')).toBeInTheDocument()
+    expect(screen.getByText('Refusé')).toBeInTheDocument()
+    expect(replaceMyArtisanProfile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyName: 'Dupont et Fils',
+        phone: '0698765432',
+        departureAddress: '8 chemin des Vignes',
+        serviceRadiusKm: 35,
+      }),
+    )
+
+    await user.click(resubmit())
+    expect(await screen.findByText('En attente')).toBeInTheDocument()
+    expect(getMyArtisanProfileDetails).toHaveBeenCalledTimes(1)
+  })
+
+  it('points at the SIRET field when the corrected one belongs to another profile', async () => {
+    getMyArtisanProfileDetails.mockResolvedValue(rejected())
+    replaceMyArtisanProfile.mockResolvedValue({
+      data: null,
+      error: { status: 409, message: 'SIRET already used', issues: [] },
+    })
+    const user = userEvent.setup({ delay: null })
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Corriger mon profil' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
+
+    expect(
+      await screen.findByText('Ce SIRET est déjà utilisé par un autre profil.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText(/^SIRET/)).toHaveAttribute('aria-invalid', 'true')
+    // A SIRET conflict is not a reason to leave the form
+    expect(getMyArtisanProfileDetails).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the creation form when the profile disappeared before the correction was saved', async () => {
+    getMyArtisanProfileDetails.mockResolvedValueOnce(rejected())
+    getMyArtisanProfileDetails.mockResolvedValueOnce(noProfile)
+    replaceMyArtisanProfile.mockResolvedValue({
+      data: null,
+      error: { status: 404, message: 'Artisan profile not found', issues: [] },
+    })
+    const user = userEvent.setup({ delay: null })
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Corriger mon profil' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
+
+    expect(await screen.findByRole('button', { name: 'Créer mon profil' })).toBeInTheDocument()
+    expect(getMyArtisanProfileDetails).toHaveBeenCalledTimes(2)
   })
 })
