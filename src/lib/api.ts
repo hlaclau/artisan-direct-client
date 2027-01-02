@@ -71,6 +71,17 @@ export async function createArtisanProfile(
   }
 }
 
+export type ValidationStatus = 'pending' | 'approved' | 'rejected'
+
+// The profile of the signed-in artisan, with the outcome of the admin review.
+// `validationStatus` stays a plain string, as in the API (known values: ValidationStatus).
+export interface OwnArtisanProfile extends ArtisanProfile {
+  validationReason: string | null
+}
+
+// Answers 404 while the artisan has not filled in a complete profile yet
+export const getMyArtisanProfile = () => request<OwnArtisanProfile>('/api/artisans/me')
+
 export interface PendingArtisan {
   id: string
   companyName: string | null
