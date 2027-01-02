@@ -44,7 +44,15 @@ const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/artisans" element={<ArtisansSearchPage />} />
+        <Route
+          path="/artisans"
+          element={
+            <>
+              <ArtisansSearchPage />
+              <Location />
+            </>
+          }
+        />
         <Route path="/artisans/:id" element={<ArtisanDetailPage />} />
         <Route path="*" element={<Location />} />
       </Routes>
@@ -117,6 +125,149 @@ describe('ArtisansSearchPage', () => {
     expect(api.searchArtisans).toHaveBeenLastCalledWith(
       expect.objectContaining({ q: 'fuite', maxHourlyRate: 60, sort: 'price', page: 1 }),
     )
+  })
+
+  describe('maximum distance', () => {
+    const lastSearch = () => api.searchArtisans.mock.lastCall![0] as { maxDistanceKm?: number }
+
+    beforeEach(() => {
+      api.geocodeAddress.mockResolvedValue({ lat: 45.76, lng: 4.83, label: 'Lyon' })
+      api.searchArtisans.mockResolvedValue(page([artisan]))
+    })
+
+    it('searches within the distance given in the URL, around the address', async () => {
+      renderAt('/artisans?address=Lyon&maxDistanceKm=15')
+      await screen.findByText('Plomberie Martin')
+      expect(api.searchArtisans).toHaveBeenCalledWith(
+        expect.objectContaining({ lat: 45.76, lng: 4.83, maxDistanceKm: 15 }),
+      )
+      const field = screen.getByLabelText('Distance max (km)')
+      expect(field).toBeEnabled()
+      expect(field).toHaveValue(15)
+    })
+
+    it('puts the distance in the URL and searches again when submitted', async () => {
+      renderAt('/artisans?address=Lyon&sort=distance')
+      await screen.findByText('Plomberie Martin')
+      expect(lastSearch().maxDistanceKm).toBeUndefined()
+
+      await userEvent.type(screen.getByLabelText('Distance max (km)'), '10')
+      await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+
+      expect(await screen.findByTestId('location')).toHaveTextContent(
+        '/artisans?address=Lyon&maxDistanceKm=10&sort=distance',
+      )
+      expect(api.searchArtisans).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          lat: 45.76,
+          lng: 4.83,
+          maxDistanceKm: 10,
+          sort: 'distance',
+          page: 1,
+        }),
+      )
+    })
+
+    it('goes back to the first page when the distance changes', async () => {
+      api.searchArtisans.mockResolvedValue(page([artisan], 30))
+      renderAt('/artisans?address=Lyon&page=2')
+      await screen.findByText('Page 2 sur 3')
+      await userEvent.type(screen.getByLabelText('Distance max (km)'), '5')
+      await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+      await screen.findByText('Page 1 sur 3')
+      expect(api.searchArtisans).toHaveBeenLastCalledWith(
+        expect.objectContaining({ maxDistanceKm: 5, page: 1 }),
+      )
+    })
+
+    it('removes the limit when the field is emptied', async () => {
+      renderAt('/artisans?address=Lyon&maxDistanceKm=15')
+      await screen.findByText('Plomberie Martin')
+      await userEvent.clear(screen.getByLabelText('Distance max (km)'))
+      await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+      expect(await screen.findByTestId('location')).toHaveTextContent('/artisans?address=Lyon')
+      expect(screen.getByTestId('location')).not.toHaveTextContent('maxDistanceKm')
+      expect(lastSearch().maxDistanceKm).toBeUndefined()
+    })
+
+    it('is disabled, with an explanation, and not sent while there is no address', async () => {
+      renderAt('/artisans?maxDistanceKm=15')
+      await screen.findByText('Plomberie Martin')
+      const field = screen.getByLabelText('Distance max (km)')
+      expect(field).toBeDisabled()
+      expect(field).toHaveValue(null)
+      expect(field).toHaveAccessibleDescription(/avec une adresse/)
+      expect(api.geocodeAddress).not.toHaveBeenCalled()
+      expect(lastSearch().maxDistanceKm).toBeUndefined()
+    })
+
+    it('drops the distance when the address is cleared', async () => {
+      renderAt('/artisans?address=Lyon&maxDistanceKm=15')
+      await screen.findByText('Plomberie Martin')
+      await userEvent.clear(screen.getByLabelText('Adresse, ville ou code postal'))
+      await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+      expect(await screen.findByTestId('location')).toHaveTextContent(
+        /^\/artisans\?sort=relevance$/,
+      )
+      expect(lastSearch().maxDistanceKm).toBeUndefined()
+      expect(screen.getByLabelText('Distance max (km)')).toBeDisabled()
+    })
+
+    it.each(['abc', '0', '-3', '0.5'])('ignores the unusable distance %s', async (value) => {
+      renderAt(`/artisans?address=Lyon&maxDistanceKm=${value}`)
+      await screen.findByText('Plomberie Martin')
+      expect(lastSearch().maxDistanceKm).toBeUndefined()
+      expect(screen.getByLabelText('Distance max (km)')).toHaveValue(null)
+    })
+  })
+
+  describe('sort by rating', () => {
+    const rated = {
+      ...artisan,
+      id: 'a2',
+      displayName: 'Électricité Durand',
+      ratingAverage: 4.5,
+      reviewCount: 2,
+    }
+
+    it('asks the API to sort by rating', async () => {
+      api.searchArtisans.mockResolvedValue(page([rated, artisan]))
+      renderAt('/artisans')
+      await screen.findByText('Plomberie Martin', { selector: 'h2' })
+      await userEvent.selectOptions(screen.getByLabelText('Trier par'), 'rating')
+      await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+      expect(await screen.findByTestId('location')).toHaveTextContent('/artisans?sort=rating')
+      expect(api.searchArtisans).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sort: 'rating', page: 1 }),
+      )
+    })
+
+    it('says that the sort has no effect while nobody has a review', async () => {
+      api.searchArtisans.mockResolvedValue(page([artisan]))
+      renderAt('/artisans?sort=rating')
+      expect(await screen.findByText(/Aucun avis pour le moment/)).toBeInTheDocument()
+    })
+
+    it('does not say so when some artisans have a rating', async () => {
+      api.searchArtisans.mockResolvedValue(page([rated, artisan]))
+      renderAt('/artisans?sort=rating')
+      await screen.findByText('2 artisans trouvés')
+      expect(screen.queryByText(/Aucun avis pour le moment/)).not.toBeInTheDocument()
+    })
+
+    it('does not say so for the other sorts', async () => {
+      api.searchArtisans.mockResolvedValue(page([artisan]))
+      renderAt('/artisans?sort=price')
+      await screen.findByText('1 artisan trouvé')
+      expect(screen.queryByText(/Aucun avis pour le moment/)).not.toBeInTheDocument()
+    })
+
+    it('does not say so on later pages, where unrated artisans come last anyway', async () => {
+      api.searchArtisans.mockResolvedValue(page([artisan], 30))
+      renderAt('/artisans?sort=rating&page=3')
+      await screen.findByText('Page 3 sur 3')
+      expect(screen.queryByText(/Aucun avis pour le moment/)).not.toBeInTheDocument()
+    })
   })
 
   it('paginates', async () => {

@@ -218,6 +218,8 @@ export interface ArtisanSearchParams {
   lat?: number
   lng?: number
   maxHourlyRate?: number
+  // Needs lat and lng: the API answers 400 without them
+  maxDistanceKm?: number
   sort?: ArtisanSort
   page?: number
   pageSize?: number
