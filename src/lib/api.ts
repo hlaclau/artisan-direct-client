@@ -82,6 +82,63 @@ export interface OwnArtisanProfile extends ArtisanProfile {
 // Answers 404 while the artisan has not filled in a complete profile yet
 export const getMyArtisanProfile = () => request<OwnArtisanProfile>('/api/artisans/me')
 
+// The profile exactly as the API stores and returns it (GET, PUT and resubmit routes)
+export interface OwnArtisanProfileDetails {
+  id: string
+  companyName: string
+  siret: string
+  phone: string
+  description: string | null
+  address: string
+  postalCode: string
+  city: string
+  country: string
+  departureAddress: string
+  departurePostalCode: string
+  departureCity: string
+  departureLatitude: number | null
+  departureLongitude: number | null
+  serviceRadiusKm: number
+  validationStatus: string
+  validationReason: string | null
+}
+
+// Same call as getMyArtisanProfile, typed with every stored field: an update has to send them all
+export const getMyArtisanProfileDetails = () =>
+  request<OwnArtisanProfileDetails>('/api/artisans/me')
+
+// The body of PUT /api/artisans/me. The route replaces the whole profile: an optional field that
+// is left out or null is reset (description, country, coordinates, service radius).
+export interface ArtisanProfileReplacement {
+  companyName: string
+  siret: string
+  phone: string
+  description: string | null
+  address: string
+  postalCode: string
+  city: string
+  country: string
+  departureAddress: string
+  departurePostalCode: string
+  departureCity: string
+  departureLatitude: number | null
+  departureLongitude: number | null
+  serviceRadiusKm: number
+}
+
+// Never changes the validation status. 400: invalid body, 404: no profile,
+// 409: the profile is not finalized or the SIRET is already used
+export const replaceMyArtisanProfile = (input: ArtisanProfileReplacement) =>
+  request<OwnArtisanProfileDetails>('/api/artisans/me', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+
+// Asks for a new review of a rejected profile: the API answers the profile, pending again
+// and without a reason. 404: no complete profile, 409: the profile is already pending or approved
+export const resubmitMyArtisanProfile = () =>
+  request<OwnArtisanProfileDetails>('/api/artisans/me/resubmit', { method: 'POST' })
+
 export interface PendingArtisan {
   id: string
   companyName: string | null
