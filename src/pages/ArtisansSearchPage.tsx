@@ -22,6 +22,12 @@ const sorts: { value: ArtisanSort; label: string }[] = [
   { value: 'price', label: 'Tarif horaire' },
 ]
 
+// A usable maximum distance: a number of km of at least 1, anything else means no limit
+const parseMaxDistance = (value: string | null) => {
+  const distance = Number(value)
+  return value && Number.isFinite(distance) && distance >= 1 ? distance : undefined
+}
+
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 
 export function ArtisanCard({ artisan }: { artisan: ArtisanSummary }) {
@@ -83,6 +89,8 @@ export function ArtisansSearchPage() {
   const q = params.get('q') ?? ''
   const address = params.get('address') ?? ''
   const maxHourlyRate = params.get('maxHourlyRate') ?? ''
+  // Measured from the address: ignored without one, as the API refuses it without a point
+  const maxDistanceKm = address ? parseMaxDistance(params.get('maxDistanceKm')) : undefined
   const sortParam = params.get('sort')
   const sort: ArtisanSort = sorts.some((s) => s.value === sortParam)
     ? (sortParam as ArtisanSort)
@@ -115,6 +123,7 @@ export function ArtisansSearchPage() {
         lat: point?.lat,
         lng: point?.lng,
         maxHourlyRate: maxHourlyRate ? Number(maxHourlyRate) : undefined,
+        maxDistanceKm,
         sort: point || sort !== 'distance' ? sort : 'relevance',
         page,
         pageSize: PAGE_SIZE,
@@ -130,16 +139,18 @@ export function ArtisansSearchPage() {
     return () => {
       cancelled = true
     }
-  }, [trade, q, address, maxHourlyRate, sort, page])
+  }, [trade, q, address, maxHourlyRate, maxDistanceKm, sort, page])
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
     const next = new URLSearchParams()
-    for (const key of ['trade', 'q', 'address', 'maxHourlyRate', 'sort']) {
+    for (const key of ['trade', 'q', 'address', 'maxHourlyRate', 'maxDistanceKm', 'sort']) {
       const value = String(data.get(key) ?? '').trim()
       if (value) next.set(key, value)
     }
+    // A maximum distance is measured from the address: without one it is dropped
+    if (!next.has('address')) next.delete('maxDistanceKm')
     setParams(next)
   }
 
@@ -150,6 +161,12 @@ export function ArtisansSearchPage() {
   }
 
   const total = state.status === 'ok' ? state.result.meta.total : 0
+  // Best rated come first: a first page without any rating means there are no reviews at all yet
+  const noReviewsYet =
+    sort === 'rating' &&
+    page === 1 &&
+    state.status === 'ok' &&
+    state.result.data.every((artisan) => artisan.ratingAverage === null)
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
@@ -221,6 +238,27 @@ export function ArtisansSearchPage() {
             />
           </div>
           <div>
+            <label htmlFor="maxDistanceKm" className="mb-1 block text-sm font-medium text-ink-2">
+              Distance max (km)
+            </label>
+            <input
+              id="maxDistanceKm"
+              name="maxDistanceKm"
+              type="number"
+              min={1}
+              step="any"
+              defaultValue={maxDistanceKm ?? ''}
+              disabled={!address}
+              aria-describedby={address ? undefined : 'maxDistanceKm-hint'}
+              className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
+            />
+            {!address && (
+              <p id="maxDistanceKm-hint" className="mt-1 text-xs text-muted">
+                Lancez une recherche avec une adresse pour limiter la distance.
+              </p>
+            )}
+          </div>
+          <div>
             <label htmlFor="sort" className="mb-1 block text-sm font-medium text-ink-2">
               Trier par
             </label>
@@ -234,7 +272,7 @@ export function ArtisansSearchPage() {
           </div>
           <button
             type="submit"
-            className="min-h-11 self-end rounded-input bg-accent-2 px-4 font-display font-semibold text-cotton hover:bg-accent hover:text-ink sm:col-span-2"
+            className="min-h-11 self-end rounded-input bg-accent-2 px-4 font-display font-semibold text-cotton hover:bg-accent hover:text-ink sm:col-span-2 lg:col-span-1"
           >
             Rechercher
           </button>
@@ -259,6 +297,11 @@ export function ArtisansSearchPage() {
             <p className="mb-4 text-sm text-muted" role="status">
               {total} artisan{total > 1 ? 's' : ''} trouvé{total > 1 ? 's' : ''}
             </p>
+            {noReviewsYet && (
+              <p className="mb-4 text-sm text-muted">
+                Aucun avis pour le moment : le tri par note prendra effet dès les premiers avis.
+              </p>
+            )}
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {state.result.data.map((artisan) => (
                 <ArtisanCard key={artisan.id} artisan={artisan} />
